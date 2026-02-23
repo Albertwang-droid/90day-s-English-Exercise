@@ -1,265 +1,371 @@
-import React, { useState, useEffect } from 'react';
-import { PlayCircle, BookOpen, Mic, CheckCircle, Flame, Trophy, ExternalLink, ShieldAlert } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USA HealthTech Tour: 90-Day Sprint Plan</title>
+    <!-- 引入 React 和 ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- 引入 Babel 使得浏览器可以直接解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
 
-export default function App() {
-  const todayStr = new Date().toDateString();
+    <script type="text/babel">
+        const { useState, useEffect } = React;
 
-  // Helper function to safely parse integers from localStorage
-  const safeParseInt = (val, fallback) => {
-    if (!val) return fallback;
-    const parsed = parseInt(val, 10);
-    return isNaN(parsed) ? fallback : parsed;
-  };
+        const Icons = {
+            Play: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>,
+            Book: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Mic: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>,
+            Check: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+            Trophy: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>,
+            Flame: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>,
+            External: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>,
+            Alert: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+            Target: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        };
 
-  // State initialization with robust localStorage fallback
-  const [points, setPoints] = useState(() => safeParseInt(localStorage.getItem('ht_points'), 0));
-  const [streak, setStreak] = useState(() => safeParseInt(localStorage.getItem('ht_streak'), 0));
-  const [lastActiveDate, setLastActiveDate] = useState(() => localStorage.getItem('ht_lastDate') || '');
-
-  // Static task configuration (contains React elements, so we NEVER stringify this)
-  const taskConfig = [
-    {
-      id: 't1',
-      category: 'Input',
-      title: '播客泛听 (1.2x)',
-      desc: "Lenny's Podcast 或 Planet Money",
-      actionText: "前往 Spotify",
-      url: "https://open.spotify.com/search/Lenny's%20Podcast",
-      appUrl: "spotify:search:Lenny's%20Podcast",
-      points: 10,
-      icon: <PlayCircle size={20} />,
-      color: 'bg-blue-100 text-blue-700'
-    },
-    {
-      id: 't2',
-      category: 'Input',
-      title: '前沿阅读与发音',
-      desc: "大声朗读一篇 TechCrunch Health 报道",
-      actionText: "前往 TechCrunch",
-      url: "https://techcrunch.com/category/health/",
-      appUrl: null,
-      points: 10,
-      icon: <BookOpen size={20} />,
-      color: 'bg-purple-100 text-purple-700'
-    },
-    {
-      id: 't3',
-      category: 'Output',
-      title: '路演跟读 (Shadowing)',
-      desc: "观看 Shark Tank 硬件路演，逐句复述 Q&A",
-      actionText: "前往 YouTube",
-      url: "https://www.youtube.com/results?search_query=shark+tank+health+wearable+pitch",
-      appUrl: "youtube://results?search_query=shark+tank+health+wearable+pitch",
-      points: 20,
-      icon: <Mic size={20} />,
-      color: 'bg-rose-100 text-rose-700'
-    },
-    {
-      id: 't4',
-      category: 'Output',
-      title: '电梯演讲录音',
-      desc: "录制并回放 30秒自我介绍 (5遍)",
-      actionText: null, 
-      appUrl: null,
-      points: 15,
-      icon: <CheckCircle size={20} />,
-      color: 'bg-emerald-100 text-emerald-700'
-    }
-  ];
-
-  // We only track the IDs of completed tasks in state/localStorage
-  const [completedTaskIds, setCompletedTaskIds] = useState(() => {
-    try {
-      const savedTasks = localStorage.getItem('ht_task_status');
-      if (savedTasks) {
-        const parsed = JSON.parse(savedTasks);
-        // Reset if it's a new day
-        if (parsed.date === todayStr) {
-          return parsed.completedIds || [];
-        }
-      }
-    } catch (error) {
-      console.warn("Error parsing task status from localStorage", error);
-    }
-    return [];
-  });
-
-  // Sync to LocalStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('ht_points', points.toString());
-      localStorage.setItem('ht_streak', streak.toString());
-      localStorage.setItem('ht_lastDate', lastActiveDate);
-      localStorage.setItem('ht_task_status', JSON.stringify({ date: todayStr, completedIds: completedTaskIds }));
-    } catch (error) {
-      console.warn("Failed to write to localStorage", error);
-    }
-  }, [points, streak, lastActiveDate, completedTaskIds, todayStr]);
-
-  // Handle task completion
-  const handleComplete = (taskId, taskPoints) => {
-    if (completedTaskIds.includes(taskId)) return;
-
-    setCompletedTaskIds(prev => [...prev, taskId]);
-    setPoints(prev => prev + taskPoints);
-    
-    // Streak logic
-    if (lastActiveDate !== todayStr) {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      if (lastActiveDate === yesterday.toDateString()) {
-        setStreak(prev => prev + 1);
-      } else if (lastActiveDate === '') {
-        setStreak(1);
-      } else {
-        setStreak(1); // Reset if missed a day
-      }
-      setLastActiveDate(todayStr);
-    }
-  };
-
-  const progressPercent = Math.min((streak / 90) * 100, 100);
-
-  return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800">
-      <div className="max-w-4xl mx-auto space-y-6">
-        
-        {/* Header Stats */}
-        <div className="bg-slate-900 rounded-2xl p-6 shadow-xl text-white flex flex-col md:flex-row justify-between items-center gap-6">
-          <div>
-            <h1 className="text-2xl font-bold mb-1">USA HealthTech Sprint</h1>
-            <p className="text-slate-400 text-sm">Target: May 19, 2026 | New York & Boston</p>
-          </div>
-          
-          <div className="flex gap-4">
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
-              <div className="bg-amber-500/20 p-2 rounded-lg text-amber-500">
-                <Trophy size={24} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 uppercase font-semibold">Points</p>
-                <p className="text-xl font-bold">{points}</p>
-              </div>
-            </div>
+        // 独立的任务卡片组件，负责管理自身的展开/收起状态
+        const TaskCard = ({ task, isCompleted, onComplete, todayLog, onLogChange, historyLogs }) => {
+            const [showAll, setShowAll] = useState(false);
             
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
-              <div className="bg-orange-500/20 p-2 rounded-lg text-orange-500">
-                <Flame size={24} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 uppercase font-semibold">Streak</p>
-                <p className="text-xl font-bold">{streak} <span className="text-sm font-normal text-slate-400">Days</span></p>
-              </div>
-            </div>
-          </div>
-        </div>
+            const displayLogs = showAll ? historyLogs : historyLogs.slice(0, 3);
+            const hasMore = historyLogs.length > 3;
 
-        {/* Progress Bar */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-          <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2">
-            <span>90-Day Challenge Progress</span>
-            <span>{streak} / 90 Days</span>
-          </div>
-          <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-            <div 
-              className="bg-blue-600 h-3 rounded-full transition-all duration-500 ease-out" 
-              style={{ width: `${progressPercent}%` }}
-            ></div>
-          </div>
-        </div>
-
-        {/* Daily Tasks */}
-        <h2 className="text-xl font-bold text-slate-800 mt-8 mb-4">今日专属任务库 (Daily Missions)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {taskConfig.map(task => {
-            const isCompleted = completedTaskIds.includes(task.id);
             return (
-              <div key={task.id} className={`rounded-xl p-5 border transition-all ${isCompleted ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'}`}>
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${task.color}`}>
-                      {task.icon}
+                <div className={`rounded-xl p-5 border transition-all flex flex-col ${isCompleted ? 'bg-slate-50 border-slate-200 opacity-70' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'}`}>
+                    <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${task.color}`}>
+                                {task.icon}
+                            </div>
+                            <div>
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{task.category}</span>
+                                <h3 className={`font-bold ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{task.title}</h3>
+                            </div>
+                        </div>
+                        <span className="bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded">+{task.points} pt</span>
                     </div>
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{task.category}</span>
-                      <h3 className={`font-bold ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{task.title}</h3>
+                    
+                    <p className="text-sm text-slate-600 mb-3 flex-none">{task.desc}</p>
+
+                    <div className="mb-4 flex-none">
+                        <input
+                            type="text"
+                            placeholder="📝 选填：今日记录内容 (如：播客第X集)"
+                            value={todayLog}
+                            onChange={(e) => onLogChange(task.id, e.target.value)}
+                            disabled={isCompleted}
+                            className="w-full text-xs p-2 border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-none transition-colors disabled:text-slate-400 disabled:bg-slate-100 disabled:border-transparent"
+                        />
                     </div>
-                  </div>
-                  <span className="bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded">+{task.points} pt</span>
-                </div>
-                
-                <p className="text-sm text-slate-600 mb-5 h-10">{task.desc}</p>
-                
-                <div className="flex items-center gap-3">
-                  {task.url && (
-                    <div className="flex-1 flex gap-2">
-                      {task.appUrl && (
-                        <a 
-                          href={task.appUrl} 
-                          className="flex-1 flex justify-center items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold py-2 px-1 rounded-lg transition-colors"
+
+                    {/* 历史记录模块 */}
+                    {historyLogs.length > 0 && (
+                        <div className="mb-5 bg-slate-50/80 rounded-lg p-3 text-xs border border-slate-100 flex-none">
+                            <p className="text-slate-500 font-semibold mb-2">最近记录 (History)</p>
+                            <ul className="space-y-1.5">
+                                {displayLogs.map(log => (
+                                    <li key={log.date} className="flex gap-2 items-start">
+                                        <span className="text-slate-400 w-12 shrink-0">{new Date(log.date).toLocaleDateString('zh-CN', {month:'numeric', day:'numeric'})}</span>
+                                        <span className="text-slate-600 font-medium break-all">{log.text}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            {hasMore && (
+                                <button 
+                                    onClick={() => setShowAll(!showAll)} 
+                                    className="text-blue-500 hover:text-blue-700 font-semibold mt-2 transition-colors w-full text-left"
+                                >
+                                    {showAll ? '收起 ↑' : `查看其余 ${historyLogs.length - 3} 条记录 ↓`}
+                                </button>
+                            )}
+                        </div>
+                    )}
+                    
+                    {/* 按钮区域沉底 */}
+                    <div className="flex items-center gap-3 mt-auto pt-2">
+                        {task.url && (
+                            <div className="flex-1 flex gap-2">
+                                {task.appUrl && (
+                                    <a href={task.appUrl} className="flex-1 flex justify-center items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold py-2 px-1 rounded-lg transition-colors">
+                                        📱 App
+                                    </a>
+                                )}
+                                <a href={task.url} target="_blank" rel="noreferrer" className="flex-1 flex justify-center items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-1 rounded-lg transition-colors">
+                                    🌐 Web <Icons.External />
+                                </a>
+                            </div>
+                        )}
+                        <button 
+                            onClick={() => onComplete(task.id, task.points)}
+                            disabled={isCompleted}
+                            className={`flex-1 py-2 px-4 rounded-lg text-sm font-bold transition-colors ${isCompleted ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'}`}
                         >
-                          📱 App
-                        </a>
-                      )}
-                      <a 
-                        href={task.url} 
-                        target="_blank" 
-                        rel="noreferrer"
-                        className="flex-1 flex justify-center items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-1 rounded-lg transition-colors"
-                      >
-                        🌐 Web <ExternalLink size={12} />
-                      </a>
+                            {isCompleted ? '已打卡 ✓' : '确认完成打卡'}
+                        </button>
                     </div>
-                  )}
-                  <button 
-                    onClick={() => handleComplete(task.id, task.points)}
-                    disabled={isCompleted}
-                    className={`flex-1 py-2 px-4 rounded-lg text-sm font-bold transition-colors ${isCompleted ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'}`}
-                  >
-                    {isCompleted ? '已打卡 ✓' : '确认完成打卡'}
-                  </button>
                 </div>
-              </div>
             );
-          })}
-        </div>
+        };
 
-        {/* Survival Toolkit */}
-        <h2 className="text-xl font-bold text-slate-800 mt-10 mb-4 flex items-center gap-2">
-          <ShieldAlert className="text-amber-500" /> 突发状况话术板 (Survival Toolkit)
-        </h2>
-        <div className="bg-slate-900 rounded-xl p-6 shadow-lg text-slate-300 space-y-6">
-          
-          <div>
-            <h3 className="text-amber-400 text-sm font-bold uppercase tracking-widest mb-3">1. GTM Elevator Pitch (电梯演讲)</h3>
-            <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-amber-500">
-              <p>"Hi, I’m [Name]. I wear two hats: a cross-border e-commerce entrepreneur and an investor in consumer health."</p>
-              <p>"I'm focused on sleep tech—integrating smart wearables into the healthcare ecosystem."</p>
-              <p className="text-white">"I’m looking to connect with hardware teams to use my e-commerce infrastructure as their Global Go-To-Market engine for rapid scaling."</p>
-            </div>
-          </div>
+        function App() {
+            const todayStr = new Date().toDateString();
+            const displayDate = new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="text-blue-400 text-sm font-bold uppercase tracking-widest mb-3">2. 争取时间 (Stalling)</h3>
-              <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-blue-500">
-                <p>"Just to make sure we are aligned, how exactly do you define [Term] in this context?"</p>
-                <p>"Let me pause you right there. If I understand correctly, your main point is..."</p>
-              </div>
-            </div>
+            const safeParseInt = (val, fallback) => {
+                if (!val) return fallback;
+                const parsed = parseInt(val, 10);
+                return isNaN(parsed) ? fallback : parsed;
+            };
 
-            <div>
-              <h3 className="text-emerald-400 text-sm font-bold uppercase tracking-widest mb-3">3. 团队推进 (Sprint Day)</h3>
-              <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-emerald-500">
-                <p>"I see the merit in your approach, but looking at the TAM (Total Addressable Market), what if we pivot to..."</p>
-                <p>"We are running short on time. Let's park this idea and focus on the actionable solutions."</p>
-              </div>
-            </div>
-          </div>
+            const [points, setPoints] = useState(() => safeParseInt(localStorage.getItem('ht_points'), 0));
+            const [streak, setStreak] = useState(() => safeParseInt(localStorage.getItem('ht_streak'), 0));
+            const [lastActiveDate, setLastActiveDate] = useState(() => localStorage.getItem('ht_lastDate') || '');
 
-        </div>
+            const taskConfig = [
+                {
+                    id: 't1', category: 'Input', title: '播客泛听 (1.2x)',
+                    desc: "Lenny's Podcast 或 Planet Money",
+                    actionText: "前往 Spotify",
+                    url: "https://open.spotify.com/search/Lenny's%20Podcast",
+                    appUrl: "spotify:search:Lenny's%20Podcast",
+                    points: 10, icon: <Icons.Play />, color: 'bg-blue-100 text-blue-700'
+                },
+                {
+                    id: 't2', category: 'Input', title: '前沿阅读与发音',
+                    desc: "大声朗读一篇 TechCrunch Health 报道",
+                    actionText: "前往 TechCrunch",
+                    url: "https://techcrunch.com/category/health/",
+                    appUrl: null,
+                    points: 10, icon: <Icons.Book />, color: 'bg-purple-100 text-purple-700'
+                },
+                {
+                    id: 't3', category: 'Output', title: '路演跟读 (Shadowing)',
+                    desc: "观看 Shark Tank 硬件路演，逐句复述 Q&A",
+                    actionText: "前往 YouTube",
+                    url: "https://www.youtube.com/results?search_query=shark+tank+health+wearable+pitch",
+                    appUrl: "youtube://results?search_query=shark+tank+health+wearable+pitch",
+                    points: 20, icon: <Icons.Mic />, color: 'bg-rose-100 text-rose-700'
+                },
+                {
+                    id: 't4', category: 'Output', title: '电梯演讲录音',
+                    desc: "录制并回放 30秒自我介绍 (5遍)",
+                    actionText: null, appUrl: null,
+                    points: 15, icon: <Icons.Check />, color: 'bg-emerald-100 text-emerald-700'
+                }
+            ];
 
-      </div>
-    </div>
-  );
-}
+            const [completedTaskIds, setCompletedTaskIds] = useState(() => {
+                try {
+                    const savedTasks = localStorage.getItem('ht_task_status');
+                    if (savedTasks) {
+                        const parsed = JSON.parse(savedTasks);
+                        if (parsed.date === todayStr) return parsed.completedIds || [];
+                    }
+                } catch (error) {
+                    console.warn("Error parsing task status", error);
+                }
+                return [];
+            });
+
+            // 全局日志对象结构: { taskId: { dateString: "log text" } }
+            const [allLogs, setAllLogs] = useState(() => {
+                try {
+                    const savedLogs = localStorage.getItem('ht_all_logs');
+                    if (savedLogs) return JSON.parse(savedLogs);
+                } catch (error) {
+                    console.warn("Error parsing all logs", error);
+                }
+                return {};
+            });
+
+            useEffect(() => {
+                try {
+                    localStorage.setItem('ht_points', points.toString());
+                    localStorage.setItem('ht_streak', streak.toString());
+                    localStorage.setItem('ht_lastDate', lastActiveDate);
+                    localStorage.setItem('ht_task_status', JSON.stringify({ date: todayStr, completedIds: completedTaskIds }));
+                    localStorage.setItem('ht_all_logs', JSON.stringify(allLogs));
+                } catch (error) {
+                    console.warn("Failed to write to localStorage", error);
+                }
+            }, [points, streak, lastActiveDate, completedTaskIds, allLogs, todayStr]);
+
+            const handleLogChange = (taskId, text) => {
+                setAllLogs(prev => ({
+                    ...prev,
+                    [taskId]: {
+                        ...(prev[taskId] || {}),
+                        [todayStr]: text
+                    }
+                }));
+            };
+
+            const handleComplete = (taskId, taskPoints) => {
+                if (completedTaskIds.includes(taskId)) return;
+
+                setCompletedTaskIds(prev => [...prev, taskId]);
+                setPoints(prev => prev + taskPoints);
+                
+                if (lastActiveDate !== todayStr) {
+                    const yesterday = new Date();
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    if (lastActiveDate === yesterday.toDateString()) {
+                        setStreak(prev => prev + 1);
+                    } else if (lastActiveDate === '') {
+                        setStreak(1);
+                    } else {
+                        setStreak(1);
+                    }
+                    setLastActiveDate(todayStr);
+                }
+            };
+
+            const progressPercent = Math.min((streak / 90) * 100, 100);
+            const todayProgressPercent = (completedTaskIds.length / taskConfig.length) * 100;
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 font-sans">
+                    <div className="max-w-4xl mx-auto space-y-6">
+                        
+                        <div className="bg-slate-900 rounded-2xl p-6 shadow-xl text-white flex flex-col md:flex-row justify-between items-center gap-6">
+                            <div>
+                                <h1 className="text-2xl font-bold mb-1">USA HealthTech Sprint</h1>
+                                <p className="text-slate-400 text-sm">Target: May 19, 2026 | New York & Boston</p>
+                            </div>
+                            
+                            <div className="flex gap-4">
+                                <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
+                                    <div className="bg-amber-500/20 p-2 rounded-lg text-amber-500">
+                                        <Icons.Trophy />
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-slate-400 uppercase font-semibold">Points</p>
+                                        <p className="text-xl font-bold">{points}</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
+                                    <div className="bg-orange-500/20 p-2 rounded-lg text-orange-500">
+                                        <Icons.Flame />
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-slate-400 uppercase font-semibold">Streak</p>
+                                        <p className="text-xl font-bold">{streak} <span className="text-sm font-normal text-slate-400">Days</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 今日数据面板 */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                                <div className="flex justify-between items-center mb-2">
+                                    <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Today</span>
+                                    <span className="font-bold text-blue-900">{displayDate}</span>
+                                </div>
+                                <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2 mt-4">
+                                    <span className="flex items-center gap-1"><Icons.Target /> 今日打卡进度</span>
+                                    <span>{completedTaskIds.length} / {taskConfig.length}</span>
+                                </div>
+                                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                    <div 
+                                        className="bg-emerald-500 h-2.5 rounded-full transition-all duration-500 ease-out" 
+                                        style={{ width: `${todayProgressPercent}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+
+                            <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex flex-col justify-center">
+                                <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2">
+                                    <span>90天连续打卡记录 (90-Day Streak)</span>
+                                    <span>{streak} / 90 Days</span>
+                                </div>
+                                <div className="flex flex-wrap gap-1 md:gap-1.5 mt-2">
+                                    {Array.from({ length: 90 }).map((_, i) => (
+                                        <div 
+                                            key={i} 
+                                            className={`w-3 h-3 md:w-3.5 md:h-3.5 rounded-[2px] transition-colors duration-300 ${i < streak ? 'bg-blue-500 shadow-sm' : 'bg-slate-100'}`}
+                                            title={`Streak Day ${i + 1}`}
+                                        ></div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <h2 className="text-xl font-bold text-slate-800 mt-8 mb-4">今日专属任务库 (Daily Missions)</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                            {taskConfig.map(task => {
+                                const isCompleted = completedTaskIds.includes(task.id);
+                                const todayLog = (allLogs[task.id] && allLogs[task.id][todayStr]) || '';
+                                
+                                // 获取该任务除今天以外的所有非空历史记录，并按日期倒序
+                                const taskHistoryObj = allLogs[task.id] || {};
+                                const historyLogs = Object.keys(taskHistoryObj)
+                                    .filter(date => date !== todayStr && taskHistoryObj[date].trim() !== '')
+                                    .sort((a, b) => new Date(b) - new Date(a))
+                                    .map(date => ({ date, text: taskHistoryObj[date] }));
+
+                                return (
+                                    <TaskCard
+                                        key={task.id}
+                                        task={task}
+                                        isCompleted={isCompleted}
+                                        onComplete={handleComplete}
+                                        todayLog={todayLog}
+                                        onLogChange={handleLogChange}
+                                        historyLogs={historyLogs}
+                                    />
+                                );
+                            })}
+                        </div>
+
+                        <h2 className="text-xl font-bold text-slate-800 mt-10 mb-4 flex items-center gap-2">
+                            <span className="text-amber-500"><Icons.Alert /></span> 突发状况话术板 (Survival Toolkit)
+                        </h2>
+                        <div className="bg-slate-900 rounded-xl p-6 shadow-lg text-slate-300 space-y-6">
+                            
+                            <div>
+                                <h3 className="text-amber-400 text-sm font-bold uppercase tracking-widest mb-3">1. GTM Elevator Pitch (电梯演讲)</h3>
+                                <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-amber-500">
+                                    <p>"Hi, I’m [Name]. I wear two hats: a cross-border e-commerce entrepreneur and an investor in consumer health."</p>
+                                    <p>"I'm focused on sleep tech—integrating smart wearables into the healthcare ecosystem."</p>
+                                    <p className="text-white">"I’m looking to connect with hardware teams to use my e-commerce infrastructure as their Global Go-To-Market engine for rapid scaling."</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 className="text-blue-400 text-sm font-bold uppercase tracking-widest mb-3">2. 争取时间 (Stalling)</h3>
+                                    <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-blue-500">
+                                        <p>"Just to make sure we are aligned, how exactly do you define [Term] in this context?"</p>
+                                        <p>"Let me pause you right there. If I understand correctly, your main point is..."</p>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3 className="text-emerald-400 text-sm font-bold uppercase tracking-widest mb-3">3. 团队推进 (Sprint Day)</h3>
+                                    <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-emerald-500">
+                                        <p>"I see the merit in your approach, but looking at the TAM, what if we pivot to..."</p>
+                                        <p>"We are running short on time. Let's park this idea and focus on the actionable solutions."</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
