@@ -1,0 +1,265 @@
+import React, { useState, useEffect } from 'react';
+import { PlayCircle, BookOpen, Mic, CheckCircle, Flame, Trophy, ExternalLink, ShieldAlert } from 'lucide-react';
+
+export default function App() {
+  const todayStr = new Date().toDateString();
+
+  // Helper function to safely parse integers from localStorage
+  const safeParseInt = (val, fallback) => {
+    if (!val) return fallback;
+    const parsed = parseInt(val, 10);
+    return isNaN(parsed) ? fallback : parsed;
+  };
+
+  // State initialization with robust localStorage fallback
+  const [points, setPoints] = useState(() => safeParseInt(localStorage.getItem('ht_points'), 0));
+  const [streak, setStreak] = useState(() => safeParseInt(localStorage.getItem('ht_streak'), 0));
+  const [lastActiveDate, setLastActiveDate] = useState(() => localStorage.getItem('ht_lastDate') || '');
+
+  // Static task configuration (contains React elements, so we NEVER stringify this)
+  const taskConfig = [
+    {
+      id: 't1',
+      category: 'Input',
+      title: '播客泛听 (1.2x)',
+      desc: "Lenny's Podcast 或 Planet Money",
+      actionText: "前往 Spotify",
+      url: "https://open.spotify.com/search/Lenny's%20Podcast",
+      appUrl: "spotify:search:Lenny's%20Podcast",
+      points: 10,
+      icon: <PlayCircle size={20} />,
+      color: 'bg-blue-100 text-blue-700'
+    },
+    {
+      id: 't2',
+      category: 'Input',
+      title: '前沿阅读与发音',
+      desc: "大声朗读一篇 TechCrunch Health 报道",
+      actionText: "前往 TechCrunch",
+      url: "https://techcrunch.com/category/health/",
+      appUrl: null,
+      points: 10,
+      icon: <BookOpen size={20} />,
+      color: 'bg-purple-100 text-purple-700'
+    },
+    {
+      id: 't3',
+      category: 'Output',
+      title: '路演跟读 (Shadowing)',
+      desc: "观看 Shark Tank 硬件路演，逐句复述 Q&A",
+      actionText: "前往 YouTube",
+      url: "https://www.youtube.com/results?search_query=shark+tank+health+wearable+pitch",
+      appUrl: "youtube://results?search_query=shark+tank+health+wearable+pitch",
+      points: 20,
+      icon: <Mic size={20} />,
+      color: 'bg-rose-100 text-rose-700'
+    },
+    {
+      id: 't4',
+      category: 'Output',
+      title: '电梯演讲录音',
+      desc: "录制并回放 30秒自我介绍 (5遍)",
+      actionText: null, 
+      appUrl: null,
+      points: 15,
+      icon: <CheckCircle size={20} />,
+      color: 'bg-emerald-100 text-emerald-700'
+    }
+  ];
+
+  // We only track the IDs of completed tasks in state/localStorage
+  const [completedTaskIds, setCompletedTaskIds] = useState(() => {
+    try {
+      const savedTasks = localStorage.getItem('ht_task_status');
+      if (savedTasks) {
+        const parsed = JSON.parse(savedTasks);
+        // Reset if it's a new day
+        if (parsed.date === todayStr) {
+          return parsed.completedIds || [];
+        }
+      }
+    } catch (error) {
+      console.warn("Error parsing task status from localStorage", error);
+    }
+    return [];
+  });
+
+  // Sync to LocalStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('ht_points', points.toString());
+      localStorage.setItem('ht_streak', streak.toString());
+      localStorage.setItem('ht_lastDate', lastActiveDate);
+      localStorage.setItem('ht_task_status', JSON.stringify({ date: todayStr, completedIds: completedTaskIds }));
+    } catch (error) {
+      console.warn("Failed to write to localStorage", error);
+    }
+  }, [points, streak, lastActiveDate, completedTaskIds, todayStr]);
+
+  // Handle task completion
+  const handleComplete = (taskId, taskPoints) => {
+    if (completedTaskIds.includes(taskId)) return;
+
+    setCompletedTaskIds(prev => [...prev, taskId]);
+    setPoints(prev => prev + taskPoints);
+    
+    // Streak logic
+    if (lastActiveDate !== todayStr) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (lastActiveDate === yesterday.toDateString()) {
+        setStreak(prev => prev + 1);
+      } else if (lastActiveDate === '') {
+        setStreak(1);
+      } else {
+        setStreak(1); // Reset if missed a day
+      }
+      setLastActiveDate(todayStr);
+    }
+  };
+
+  const progressPercent = Math.min((streak / 90) * 100, 100);
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800">
+      <div className="max-w-4xl mx-auto space-y-6">
+        
+        {/* Header Stats */}
+        <div className="bg-slate-900 rounded-2xl p-6 shadow-xl text-white flex flex-col md:flex-row justify-between items-center gap-6">
+          <div>
+            <h1 className="text-2xl font-bold mb-1">USA HealthTech Sprint</h1>
+            <p className="text-slate-400 text-sm">Target: May 19, 2026 | New York & Boston</p>
+          </div>
+          
+          <div className="flex gap-4">
+            <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
+              <div className="bg-amber-500/20 p-2 rounded-lg text-amber-500">
+                <Trophy size={24} />
+              </div>
+              <div>
+                <p className="text-xs text-slate-400 uppercase font-semibold">Points</p>
+                <p className="text-xl font-bold">{points}</p>
+              </div>
+            </div>
+            
+            <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-3 min-w-[120px]">
+              <div className="bg-orange-500/20 p-2 rounded-lg text-orange-500">
+                <Flame size={24} />
+              </div>
+              <div>
+                <p className="text-xs text-slate-400 uppercase font-semibold">Streak</p>
+                <p className="text-xl font-bold">{streak} <span className="text-sm font-normal text-slate-400">Days</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2">
+            <span>90-Day Challenge Progress</span>
+            <span>{streak} / 90 Days</span>
+          </div>
+          <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+            <div 
+              className="bg-blue-600 h-3 rounded-full transition-all duration-500 ease-out" 
+              style={{ width: `${progressPercent}%` }}
+            ></div>
+          </div>
+        </div>
+
+        {/* Daily Tasks */}
+        <h2 className="text-xl font-bold text-slate-800 mt-8 mb-4">今日专属任务库 (Daily Missions)</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {taskConfig.map(task => {
+            const isCompleted = completedTaskIds.includes(task.id);
+            return (
+              <div key={task.id} className={`rounded-xl p-5 border transition-all ${isCompleted ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'}`}>
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg ${task.color}`}>
+                      {task.icon}
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{task.category}</span>
+                      <h3 className={`font-bold ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{task.title}</h3>
+                    </div>
+                  </div>
+                  <span className="bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded">+{task.points} pt</span>
+                </div>
+                
+                <p className="text-sm text-slate-600 mb-5 h-10">{task.desc}</p>
+                
+                <div className="flex items-center gap-3">
+                  {task.url && (
+                    <div className="flex-1 flex gap-2">
+                      {task.appUrl && (
+                        <a 
+                          href={task.appUrl} 
+                          className="flex-1 flex justify-center items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold py-2 px-1 rounded-lg transition-colors"
+                        >
+                          📱 App
+                        </a>
+                      )}
+                      <a 
+                        href={task.url} 
+                        target="_blank" 
+                        rel="noreferrer"
+                        className="flex-1 flex justify-center items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-1 rounded-lg transition-colors"
+                      >
+                        🌐 Web <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  )}
+                  <button 
+                    onClick={() => handleComplete(task.id, task.points)}
+                    disabled={isCompleted}
+                    className={`flex-1 py-2 px-4 rounded-lg text-sm font-bold transition-colors ${isCompleted ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'}`}
+                  >
+                    {isCompleted ? '已打卡 ✓' : '确认完成打卡'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Survival Toolkit */}
+        <h2 className="text-xl font-bold text-slate-800 mt-10 mb-4 flex items-center gap-2">
+          <ShieldAlert className="text-amber-500" /> 突发状况话术板 (Survival Toolkit)
+        </h2>
+        <div className="bg-slate-900 rounded-xl p-6 shadow-lg text-slate-300 space-y-6">
+          
+          <div>
+            <h3 className="text-amber-400 text-sm font-bold uppercase tracking-widest mb-3">1. GTM Elevator Pitch (电梯演讲)</h3>
+            <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-amber-500">
+              <p>"Hi, I’m [Name]. I wear two hats: a cross-border e-commerce entrepreneur and an investor in consumer health."</p>
+              <p>"I'm focused on sleep tech—integrating smart wearables into the healthcare ecosystem."</p>
+              <p className="text-white">"I’m looking to connect with hardware teams to use my e-commerce infrastructure as their Global Go-To-Market engine for rapid scaling."</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h3 className="text-blue-400 text-sm font-bold uppercase tracking-widest mb-3">2. 争取时间 (Stalling)</h3>
+              <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-blue-500">
+                <p>"Just to make sure we are aligned, how exactly do you define [Term] in this context?"</p>
+                <p>"Let me pause you right there. If I understand correctly, your main point is..."</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-emerald-400 text-sm font-bold uppercase tracking-widest mb-3">3. 团队推进 (Sprint Day)</h3>
+              <div className="font-mono text-sm space-y-2 bg-slate-800 p-4 rounded-lg border-l-2 border-emerald-500">
+                <p>"I see the merit in your approach, but looking at the TAM (Total Addressable Market), what if we pivot to..."</p>
+                <p>"We are running short on time. Let's park this idea and focus on the actionable solutions."</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  );
+}
